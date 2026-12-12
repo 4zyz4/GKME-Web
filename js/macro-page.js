@@ -206,6 +206,7 @@ export function openMacroDetail(app, macro, onSaved) {
     c.appendChild(canvas);
     c.appendChild(el("div", { class: "macrohint", text: t("macro.legendCurve") }));
     c.appendChild(el("div", { class: "macrohint", text: t("macro.legendPoint") }));
+    c.appendChild(el("div", { class: "macrohint", text: t("macro.viewHint") }));
     const summary = card(t("macro.contents"));
     const { analog, digital } = summaryRows();
     if (!analog.length && !digital.length) {
@@ -230,6 +231,7 @@ export function openMacroDetail(app, macro, onSaved) {
     c.appendChild(el("div", { class: "macrohint", text: t("macro.trimHint") }));
     const canvas = el("canvas", { class: "macropreviewcanvas macropreviewtrim" });
     c.appendChild(canvas);
+    c.appendChild(el("div", { class: "macrohint", text: t("macro.viewHint") }));
     rangeEl = el("div", { class: "macrotrimrange" });
     c.appendChild(rangeEl);
     const actions = el("div", { class: "macrotrimactions" });
@@ -369,7 +371,7 @@ export function showMacroSaveDialog(app, draft, { onSaved } = {}) {
 
 export function showMacroPicker(app, currentMacroId, onResult) {
   const overlay = el("div", { class: "modal" });
-  const box = el("div", { class: "modalbox" });
+  const box = el("div", { class: "modalbox macropickerbox" });
   box.appendChild(el("div", { class: "modaltitle", text: t("macro.selectTitle") }));
   const list = el("div", { class: "macropickerlist" });
   const addChoice = (label, id) => {
@@ -386,7 +388,7 @@ export function showMacroPicker(app, currentMacroId, onResult) {
   };
   addChoice(t("macro.noneSelected"), null);
   for (const macro of app.macros) {
-    addChoice(macro.name + "  ·  " + formatMacroDuration(macro.durationMs), macro.id);
+    addChoice(macro.name + " " + formatMacroDuration(macro.durationMs), macro.id);
   }
   box.appendChild(list);
   const close = el("button", { class: "modalclose", type: "button", text: t("common.cancel") });

@@ -8,7 +8,8 @@ import { GamepadLayout, DEFAULT_APPEARANCE, normalizeButton, onScreenGridSize } 
 import {
   BIT, Kb, KB_MODIFIER_CODES, MODIFIER_BITS, CONTROLS, getControl, DPAD,
   DISPLAY_MODES, defaultSizeFor, controlDisplayName, CUSTOM_BUTTON_DEFAULT_TEXT, MACRO_BUTTON_DEFAULT_TEXT,
-  mouseButtonsFromBits,
+  mouseButtonsFromBits, SETTINGS_BUTTON_ACTION, SETTINGS_BUTTON_DIRECTIONS,
+  resolveSettingsButtonDirection, settingsButtonActionLabel,
 } from "./controls.js";
 import {
   PHYSICAL_BUTTONS, mappingOutputs, mappingTiming, shapeStick, routeSticks,
@@ -273,6 +274,10 @@ class App {
   _buildLayout() {
     this.layout = new GamepadLayout(this.canvas, {
       onOpenSettings: () => this.openSettings(),
+      settingsButtonHasActions: () => this._settingsButtonHasActions(),
+      onSettingsWheelStart: () => this._showSettingsWheel(),
+      onSettingsWheelMove: (sx, sy, ex, ey) => this._updateSettingsWheel(sx, sy, ex, ey),
+      onSettingsWheelEnd: (sx, sy, ex, ey, execute) => this._endSettingsWheel(sx, sy, ex, ey, execute),
       onRecordToggle: () => this._toggleMacroRecording(),
       onMacroDown: (b) => this._onMacroButtonDown(b),
       onMacroUp: (b, cancelled) => this._onMacroButtonUp(b, cancelled),
@@ -743,7 +748,26 @@ class App {
       this._applyPhysicalStickMouse();
       this._refreshGyroTouchActivation();
       this._updateGyro(dt);
-      this.layout.setPressedBits(this._recomputeEffective().buttons);
+      const eff = this._recomputeEffective();
+      this.layout.setPressedBits(eff.buttons);
+      // Keyboard highlights include modifier usages (they are tracked as a separate
+      // bitfield on the wire, not in the six-key scan-code list).
+      const pressedKeys = new Set(eff.keys);
+      for (let i = 0; i < 8; i++) {
+        if ((eff.modifiers >>> i) & 1) pressedKeys.add(0xe0 + i);
+      }
+      this.layout.setPressedKeys(pressedKeys);
+      // Mirror the combined host state (including gyro stick) onto the on-screen
+      // controls, so gyro / physical-controller / macro mappings stay in sync too.
+      const gyroOut = this._macroExclusive ? null : this._gyroOutput;
+      const gs = gyroOut && gyroOut.active ? gyroOut.stick : null;
+      this.layout.setStickValues(
+        clampS16(eff.leftStickX + (gs ? gs.lx : 0)),
+        clampS16(eff.leftStickY + (gs ? gs.ly : 0)),
+        clampS16(eff.rightStickX + (gs ? gs.rx : 0)),
+        clampS16(eff.rightStickY + (gs ? gs.ry : 0)),
+      );
+      this.layout.setTriggerValues(eff.leftTrigger, eff.rightTrigger);
       // Only repaints when input / visuals actually changed (see render()).
       this.layout.paint();
       this._raf = requestAnimationFrame(loop);
@@ -1734,13 +1758,112 @@ class App {
     return `path("${d}")`;
   }
 
-  openSettings() {
+  // ── Settings-button radial wheel (mirrors MainActivitySettingsButtonWheel) ──
+
+  _settingsButtonHasActions() {
+    const actions = this.settings.settingsButtonActions || {};
+    return Object.values(actions).some((a) => a && a !== SETTINGS_BUTTON_ACTION.NONE);
+  }
+
+  _showSettingsWheel() {
+    this._hideSettingsWheel();
+    const actions = this.settings.settingsButtonActions || {};
+    const fourWay = this.settings.settingsButtonFourWay !== false;
+    const overlay = document.createElement("div");
+    overlay.id = "settingsWheel";
+    overlay.className = "show";
+    for (const direction of SETTINGS_BUTTON_DIRECTIONS) {
+      if (fourWay && direction.diagonal) continue;
+      const action = actions[direction.id];
+      if (!action || action === SETTINGS_BUTTON_ACTION.NONE) continue;
+      const item = document.createElement("div");
+      item.className = "settingswheelitem";
+      item.dataset.dir = direction.id;
+      item.textContent = settingsButtonActionLabel(action);
+      overlay.appendChild(item);
+    }
+    document.body.appendChild(overlay);
+    this._settingsWheel = overlay;
+  }
+
+  _updateSettingsWheel(startX, startY, x, y) {
+    if (!this._settingsWheel) return;
+    const dir = resolveSettingsButtonDirection(
+      x - startX, y - startY, this.settings.settingsButtonFourWay !== false
+    );
+    for (const item of this._settingsWheel.querySelectorAll(".settingswheelitem")) {
+      item.classList.toggle("selected", item.dataset.dir === dir);
+    }
+  }
+
+  _endSettingsWheel(startX, startY, x, y, execute) {
+    const dir = execute
+      ? resolveSettingsButtonDirection(
+        x - startX, y - startY, this.settings.settingsButtonFourWay !== false
+      )
+      : null;
+    this._hideSettingsWheel();
+    if (!dir) return;
+    const action = (this.settings.settingsButtonActions || {})[dir];
+    if (action && action !== SETTINGS_BUTTON_ACTION.NONE) {
+      this._executeSettingsButtonAction(action);
+    }
+  }
+
+  _hideSettingsWheel() {
+    if (this._settingsWheel) {
+      this._settingsWheel.remove();
+      this._settingsWheel = null;
+    }
+  }
+
+  _executeSettingsButtonAction(action) {
+    switch (action) {
+      case SETTINGS_BUTTON_ACTION.OPEN_SETTINGS:
+        this.openSettings();
+        break;
+      case SETTINGS_BUTTON_ACTION.OPEN_MACROS:
+        this.openSettings("macros");
+        break;
+      case SETTINGS_BUTTON_ACTION.PREVIOUS_LAYOUT:
+        this._switchPresetBy(-1);
+        break;
+      case SETTINGS_BUTTON_ACTION.NEXT_LAYOUT:
+        this._switchPresetBy(1);
+        break;
+      case SETTINGS_BUTTON_ACTION.OPEN_LAYOUT_PICKER:
+        this.openSettings("presets");
+        break;
+      case SETTINGS_BUTTON_ACTION.TOGGLE_SERVICE:
+        // The web gamepad has no background service; show the connection page.
+        this.openSettings("connection");
+        break;
+      case SETTINGS_BUTTON_ACTION.EDIT_LAYOUT:
+        this.enterEditMode();
+        break;
+      default:
+        break;
+    }
+  }
+
+  _switchPresetBy(delta) {
+    const names = this.presetNames();
+    if (names.length < 2) return;
+    const current = Math.max(0, names.indexOf(this.activePreset));
+    const next = ((current + delta) % names.length + names.length) % names.length;
+    this._loadPreset(names[next]);
+  }
+
+  openSettings(category) {
     const panel = this.settingsPanel;
-    if (!panel.classList.contains("hidden")) return;
+    if (!panel.classList.contains("hidden")) {
+      if (category) this._selectCategory(category, false);
+      return;
+    }
     this.topbar.classList.add("hidden");
     this.toast.classList.remove("show");
     this._renderSettingsNav();
-    this._selectCategory(this._category || "connection", false);
+    this._selectCategory(category || this._category || "connection", false);
 
     // Circular reveal expanding from the settings button (mirrors
     // MainActivity.animateSettingsOpen / ViewAnimationUtils.createCircularReveal).
