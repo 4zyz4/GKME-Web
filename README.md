@@ -26,6 +26,7 @@ Turn your phone's browser into a virtual gamepad: open the "web gamepad" address
 ## Table of Contents
 
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [How It Works](#how-it-works)
 - [Quick Start](#quick-start)
 - [Deployment & Integration](#deployment--integration)
@@ -107,6 +108,31 @@ The mouse pad derives acceleration from "pointer speed" (independent of touch sa
 | **Add to home screen** | Ships a `manifest.webmanifest` with `display: standalone` |
 | **Locked landscape** | The manifest declares `orientation: landscape`; on iOS the page is rotated with CSS and a full-screen hint is shown |
 | **App icons** | 192 / 512 icons plus an Apple Touch Icon |
+
+---
+
+## Screenshots
+
+<p align="center">
+  <a href="assets/screenshots/en/gamepad.png"><img src="assets/screenshots/en/gamepad.png" alt="Full controller layout" width="100%"/></a>
+</p>
+
+<p align="center"><strong>Full controller</strong> — ABXY, bumpers and analog triggers, sticks, D-Pad, touchpad and the settings button, all in one landscape layout</p>
+
+| Keyboard | Mouse pad |
+|:---:|:---:|
+| <a href="assets/screenshots/en/keyboard.png"><img src="assets/screenshots/en/keyboard.png" alt="Keyboard layout"/></a> | <a href="assets/screenshots/en/mouse.png"><img src="assets/screenshots/en/mouse.png" alt="Mouse pad layout"/></a> |
+| **Keyboard** — full 75% keyboard with Shift and sticky modifiers | **Mouse pad** — touchpad-style mouse with gestures, precision mode and gyro |
+
+| Layout editor | Global settings |
+|:---:|:---:|
+| <a href="assets/screenshots/en/editor.png"><img src="assets/screenshots/en/editor.png" alt="Layout editor"/></a> | <a href="assets/screenshots/en/global-settings.png"><img src="assets/screenshots/en/global-settings.png" alt="Global settings"/></a> |
+| **Layout editor** — drag to move and resize; the grid only fades in while editing | **Global settings** — per-layout grid, motion and full physical controller mapping |
+
+| Macro preview | Layout presets |
+|:---:|:---:|
+| <a href="assets/screenshots/en/macros.png"><img src="assets/screenshots/en/macros.png" alt="Macro preview"/></a> | <a href="assets/screenshots/en/presets.png"><img src="assets/screenshots/en/presets.png" alt="Layout presets"/></a> |
+| **Macro preview** — stick/trigger curves and per-button tick rows, with zoom, pan and trimming | **Layout presets** — built-in Full controller / Keyboard / Mouse presets with preview cards |
 
 ---
 

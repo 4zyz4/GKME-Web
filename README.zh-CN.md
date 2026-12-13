@@ -26,6 +26,7 @@
 ## 目录
 
 - [功能特性](#功能特性)
+- [界面截图](#界面截图)
 - [工作原理](#工作原理)
 - [快速上手](#快速上手)
 - [部署与集成](#部署与集成)
@@ -107,6 +108,31 @@
 | **添加到主屏幕** | 提供 `manifest.webmanifest`，`display: standalone` |
 | **强制横屏** | 清单声明 `orientation: landscape`，iOS 上以 CSS 旋转强制横屏并给出全屏提示 |
 | **应用图标** | 192 / 512 图标及 Apple Touch Icon |
+
+---
+
+## 界面截图
+
+<p align="center">
+  <a href="assets/screenshots/zh/gamepad.png"><img src="assets/screenshots/zh/gamepad.png" alt="完整控制器布局" width="100%"/></a>
+</p>
+
+<p align="center"><strong>完整控制器</strong> — ABXY、肩键与线性扳机、双摇杆、十字键、触控板与设置按钮，横屏一屏收纳</p>
+
+| 键盘 | 鼠标垫 |
+|:---:|:---:|
+| <a href="assets/screenshots/zh/keyboard.png"><img src="assets/screenshots/zh/keyboard.png" alt="键盘布局"/></a> | <a href="assets/screenshots/zh/mouse.png"><img src="assets/screenshots/zh/mouse.png" alt="鼠标垫布局"/></a> |
+| **键盘** — 完整 75% 键盘，支持 Shift 与粘滞修饰键 | **鼠标垫** — 触控板式鼠标，支持手势、精确模式与陀螺仪 |
+
+| 布局编辑器 | 全局设置 |
+|:---:|:---:|
+| <a href="assets/screenshots/zh/editor.png"><img src="assets/screenshots/zh/editor.png" alt="布局编辑器"/></a> | <a href="assets/screenshots/zh/global-settings.png"><img src="assets/screenshots/zh/global-settings.png" alt="全局设置"/></a> |
+| **布局编辑器** — 拖动移动与缩放，编辑网格仅在拖动/缩放时淡入 | **全局设置** — 单布局的网格、体感与完整实体手柄映射 |
+
+| 宏预览 | 布局预设 |
+|:---:|:---:|
+| <a href="assets/screenshots/zh/macros.png"><img src="assets/screenshots/zh/macros.png" alt="宏预览"/></a> | <a href="assets/screenshots/zh/presets.png"><img src="assets/screenshots/zh/presets.png" alt="布局预设"/></a> |
+| **宏预览** — 摇杆/扳机曲线与逐按键刻度行，支持缩放、平移与两端裁剪 | **布局预设** — 内置「完整控制器 / 键盘 / 鼠标」预设与预览卡片 |
 
 ---
 
