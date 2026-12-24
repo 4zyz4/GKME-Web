@@ -167,8 +167,9 @@ The protobuf definitions come from the desktop app's `proto/gamepad_state.proto`
 
 This project is a **pure static, zero-build, zero-dependency** front end: just host `index.html`, `css/`, `js/`, `assets/` and `manifest.webmanifest`. It does rely on the same-origin WebSocket bridge provided by the desktop app, so the normal way to use it is together with [GKME-Windows](../GKME-Windows).
 
-- **Bundled with the desktop app**: `GKME.csproj` copies this project into the output `web\` directory, served by the embedded `WebServer`;
-- **Development**: `WebServer` also looks for a sibling `GKME-Web` directory upwards from the dev directory;
+- **Submodule integration**: both [GKME](../GKME) (Android) and [GKME-Windows](../GKME-Windows) pull this project in as a Git submodule, checked out at `android/src/main/assets/web` and `GKME-Web/` respectively. Clone those repositories with `--recursive`, or run `git submodule update --init`;
+- **Desktop bundling**: `GKME.csproj` packs the submodule contents into the published `web\` directory, served by the embedded `WebServer`;
+- **Development**: `WebServer` also walks up from the development output directory to find the `GKME-Web` submodule at the repository root;
 - **Local preview**: any static server can display the UI, but connecting requires the desktop service.
 
 ---

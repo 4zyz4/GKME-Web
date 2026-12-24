@@ -167,8 +167,9 @@ protobuf 定义来自电脑端的 `proto/gamepad_state.proto`，在浏览器侧�
 
 本项目是**纯静态、零构建、零依赖**的前端：直接托管 `index.html`、`css/`、`js/`、`assets/` 与 `manifest.webmanifest` 即可。但它依赖电脑端提供的同源 WebSocket 桥接服务，因此常规用法是与 [GKME-Windows](../GKME-Windows) 一同使用。
 
-- **随电脑端打包**：`GKME.csproj` 会把本项目复制到输出的 `web\` 目录，由内嵌 `WebServer` 托管；
-- **开发调试**：`WebServer` 也会在开发目录下向上查找同级 `GKME-Web` 目录；
+- **作为子模块集成**：[GKME](../GKME)（Android）与 [GKME-Windows](../GKME-Windows) 都通过 Git 子模块引用本项目，分别检出在 `android/src/main/assets/web` 与 `GKME-Web/`。克隆这些仓库时请使用 `--recursive`，或执行 `git submodule update --init`；
+- **随电脑端打包**：`GKME.csproj` 会把子模块内容打包到输出的 `web\` 目录，由内嵌 `WebServer` 托管；
+- **开发调试**：`WebServer` 也会在开发目录下向上查找仓库根部的 `GKME-Web` 子模块目录；
 - **本地预览**：可用任意静态服务器打开页面查看界面，但连接功能需电脑端服务。
 
 ---
