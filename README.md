@@ -17,97 +17,23 @@
   <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-Turn your phone's browser into a virtual gamepad: open the "web gamepad" address served by the desktop GKME app and the browser becomes a virtual controller — no app to install, no cable required.
+Turn any browser into a virtual gamepad for GKME. Open the Web gamepad page served by the GKME desktop app (Windows/Linux) or by an Android phone in Controlled Device mode, and the browser becomes a full controller with the same custom layout editor and macro system as the Android client. No app to install and no cable required.
 
-- 💬 QQ group (Chinese): **639317971**
-- 🖥️ Desktop companion: [GKME-Windows](../GKME-Windows) (embedded HTTP + WebSocket server, hosts this project)
-- 📱 Android client and the whole project: [GKME](../GKME)
+- QQ group (Chinese): **639317971**
+- Desktop host: [GKME-Windows](../GKME-Windows) (embedded HTTP + WebSocket server, hosts this project)
+- Android host and main project: [GKME](../GKME) (Controlled Device mode also hosts this project)
 
 ## Table of Contents
 
-- [Features](#features)
 - [Screenshots](#screenshots)
-- [How It Works](#how-it-works)
+- [Features](#features)
 - [Quick Start](#quick-start)
+- [How It Works](#how-it-works)
 - [Deployment & Integration](#deployment--integration)
 - [Requirements](#requirements)
+- [Differences from the Android Client](#differences-from-the-android-client)
 - [Project Structure](#project-structure)
 - [License](#license)
-
----
-
-## Features
-
-### 🔌 Connectivity
-
-| Feature | Description |
-|---------|-------------|
-| **Connect from the browser** | Just open the address shown by the desktop app — nothing to install |
-| **WebSocket transport** | Opens a WebSocket to the desktop app's embedded server (same-origin `/ws`), reusing the same protobuf protocol as the Android client; only the UDP framing is replaced by WebSocket binary frames |
-| **Auto reconnect** | Reconnects automatically with exponential backoff after a disconnect (5 s cap) |
-| **Device identity & naming** | A device ID and device name are generated on first visit and persisted (`localStorage`) so the desktop app can tell browsers apart |
-| **Battery reporting** | Reads and reports battery level and charging state via the Battery API |
-
-### 🎮 Virtual Gamepad
-
-| Feature | Description |
-|---------|-------------|
-| **Full button set** | ABXY, bumpers LB/RB, analog triggers LT/RT, View/Menu/Guide/Share, stick clicks (L3/R3), mic mute |
-| **Sticks** | Left/right analog sticks with touchpad (velocity) mode and deadzone; draws the stick cap and L/R labels |
-| **D-Pad** | One-piece D-Pad or four independent direction buttons |
-| **Touchpad** | The controller's touchpad area |
-| **Mouse pad** | Touchpad-style mouse: single/double/triple-finger tap, double-tap-then-drag, one-finger cursor movement, two/three-finger scrolling; configurable sensitivity, acceleration, swipe threshold, scroll sensitivity and axis inversion. A "precision touchpad" mode can report raw touches (up to 5 points) to the desktop, which then recognizes cursor movement, taps and multi-finger gestures |
-| **Mouse buttons** | Left, right, middle, back and forward (stored separately from the mouse-pad gesture bindings) |
-| **Keyboard** | Full keyboard layout (letters / digits / function keys / modifiers / arrows, etc.) with Shift and sticky modifiers |
-| **Custom keypad** | Complete keyboard mapping (letters / digits / function keys / modifiers, etc.) with 4-way / 8-way modes and Shift-shifted characters |
-| **Macros** | Global macro library: records the final mapped output in the game view (buttons / sticks / triggers / keyboard / mouse / touchpad), supports hold-to-trigger, looping and exclusive playback; the detail page previews the whole macro as curves plus per-button tick rows, with zoom, pan and trimming at both ends. Single macros can be imported/exported as JSON; exporting a layout embeds the macros it references and asks on import |
-| **Physical controller passthrough** | Reads a standard-mapped controller through the browser Gamepad API and forwards its buttons / sticks / triggers; each layout can remap buttons, shape sticks, map 4/8-way buttons, both sticks or the mouse, and turn a physical touchpad into mouse gestures under **Global Settings → Physical Controller** |
-| **Motion (gyroscope)** | Reads the phone's gyroscope and accelerometer via DeviceMotion with the same six behaviors as Android: gamepad motion, mouse pointing, left/right stick view, and left/right stick direction (accelerometer steering wheel); configurable grip orientation, activation (always on / hold a button), reference direction, coordinate system, sensitivity and deadzone / anti-deadzone. Sensitivity curves have no editor yet (imported curves are kept but inactive) |
-
-#### Mouse Pad Gestures (defaults, editable in the layout editor)
-
-| Gesture | Default action |
-|---------|----------------|
-| One-finger tap | Left click |
-| Two-finger tap | Right click |
-| Three-finger tap | Middle click |
-| Double-tap then swipe | Left-button drag |
-| One-finger swipe | Move cursor |
-| Two/three-finger swipe | Scroll |
-
-The mouse pad derives acceleration from "pointer speed" (independent of touch sampling rate and send interval); the double-tap window is 200 ms and the swipe threshold defaults to 4 px. The web client uses WebSocket, which is equivalent to the Android Wi-Fi / USB connection, so scroll amounts are sent in 120-count units (Bluetooth uses 1-count units).
-
-### 🎨 Layout & Appearance
-
-| Feature | Description |
-|---------|-------------|
-| **Custom layouts** | Drag to move and resize; the editing grid only fades in while dragging/resizing |
-| **Global settings** | While editing a layout you can open a per-layout "Global Settings" page: grid on/off and density, motion mapping (grip orientation, activation, behavior, reference direction, coordinate system, sensitivity, deadzone) and the full physical controller mapping (buttons, sticks, 4/8-way, mouse, touchpad gestures). Stick curves, gyro sensitivity curves and volume-key mapping are out of scope for this version |
-| **Layout presets** | Three built-in layouts ("Full Controller / Keyboard / Mouse"); create, edit, duplicate, rename, delete and restore defaults, with preview cards. Presets can be exported/imported as JSON (referenced macros are bundled on export) |
-| **Block while held** | Custom and macro buttons can "block other buttons while held": outputs in the list are locked and any of them currently held is released first; you can choose whether force-released buttons are restored afterwards |
-| **Button styles** | Xbox / PlayStation / Nintendo Switch |
-| **Stroke width** | Control strokes use real screen pixels (matching Android) |
-
-### ⚡ Haptics & Settings
-
-| Feature | Description |
-|---------|-------------|
-| **Button vibration** | Separate vibration for press and release, with custom durations |
-| **Game rumble** | Route to the phone's motor ([Vibration API](https://developer.mozilla.org/docs/Web/API/Vibration_API)) or a physical controller's motors (Gamepad API `dual-rumble`), with optional left/right swap |
-| **Settings button shortcuts** | Swipe on the settings button to run shortcuts in 4 or 8 directions: previous/next layout, open layout picker, open settings, open macros, start/stop service (opens the connection page on the web), edit current layout |
-| **Polling rate** | 30–1000 Hz |
-| **Keep screen awake** | Keeps the screen on via the Screen Wake Lock API |
-| **Sleep mode (approximation)** | A mask approximating Android's sleep mode |
-| **Reset** | One-tap reset of all settings or of the current preset |
-| **About page** | Same as Android: app info, connection methods, open-source project links, the full GPLv3 text, and author/sponsor links |
-
-### 📲 As a PWA
-
-| Feature | Description |
-|---------|-------------|
-| **Add to home screen** | Ships a `manifest.webmanifest` with `display: standalone` |
-| **Locked landscape** | The manifest declares `orientation: landscape`; on iOS the page is rotated with CSS and a full-screen hint is shown |
-| **App icons** | 192 / 512 icons plus an Apple Touch Icon |
 
 ---
 
@@ -136,41 +62,169 @@ The mouse pad derives acceleration from "pointer speed" (independent of touch sa
 
 ---
 
-## How It Works
+## Features
 
-From the desktop app's point of view the browser is just another GKME "controller device":
+GKME-Web is not a stripped-down remote: it brings the GKME layout engine and macro workflow to the browser. Its two signature strengths are **a deeply configurable custom layout system** and **a complete macro workflow**; around them sit touch input, physical controller forwarding, motion controls, haptics and PWA support.
 
-1. The desktop GKME app starts its embedded HTTP + WebSocket server, hosts this project's static files and shows the access address (default port `37285`);
-2. The browser loads the page and opens a WebSocket to the same-origin `/ws?id=…&name=…`;
-3. It sends `Hello` during the handshake and then streams `GamepadInput` upstream;
-4. Each binary frame is `[1-byte type][protobuf payload]`, using the same type constants as the Android UDP transport;
-5. The desktop app sends messages such as `Vibration`, `LED` and `TestTone` back down to drive haptics.
+### Custom Layout: Every Control Is Configurable
 
-The protobuf definitions come from the desktop app's `proto/gamepad_state.proto` and are manually encoded/decoded in the browser by `js/proto.js`.
+The layout editor runs entirely in the browser. Start from a built-in preset or build a layout from scratch; every control can be positioned, resized, rotated and tuned individually, and layouts are stored as presets that can be switched instantly.
+
+#### Building and editing layouts
+
+| Feature | Description |
+|---------|-------------|
+| **Built-in and user presets** | Built-in presets for a full controller, a 75% keyboard and a mouse layout. Create, edit, copy, rename, delete and restore built-in presets to defaults, with preview cards before switching. |
+| **Grid and free placement** | Snap controls to a grid with adjustable density (30–240 columns, default 120), or turn snapping off for free placement. The editing grid fades in only while dragging or resizing. Layouts use the same structure as the Android client, so presets round-trip cleanly. |
+| **Direct manipulation** | Drag controls to move them, drag handles to resize, drag follow areas, and rotate controls in 90° steps. The floating parameter panel can be dragged and collapsed. |
+| **Multi-select editing** | Drag in empty space to box-select; drag a selection as a group while keeping relative positions; pinch with two fingers to resize one control or a whole selection; batch-delete selected controls. Tapping a stack of overlapping controls opens a picker to choose the exact control to edit. |
+| **Overlap handling** | Each control can decide whether it triggers when overlapping another control; the picker also lets you select a control hidden underneath another one. |
+| **Macro-aware JSON** | Export and import layouts as JSON. Exporting embeds the macros referenced by the layout's macro buttons; importing asks whether to import them too and remaps macro IDs automatically. |
+
+#### Control library
+
+| Category | Controls |
+|----------|----------|
+| **Gamepad** | A/B/X/Y, separate D-pad direction buttons, integrated D-pad, left/right sticks, LT/RT triggers, LB/RB, Select/Home/Menu, Share/touchpad click, L3/R3, mic mute and the gamepad touchpad. |
+| **Keyboard** | A complete on-screen key set for the built-in 75% keyboard: letters, digits, modifiers, F1–F12, navigation keys and arrow keys. Key labels show the shifted character while Shift is held. |
+| **Mouse** | Mouse touchpad and left/right/middle/back/forward mouse buttons. |
+| **Custom** | Circular and rectangular custom buttons, a 4-way or 8-way custom keypad, and circular or rectangular macro buttons. |
+
+#### Per-control settings
+
+Position and size, 90° rotation, idle/active opacity (0–100%), overlap trigger and "used to activate gyro" are available on most controls; button-like controls also support swipe trigger and auto-hold. Each control type adds its own options:
+
+| Control | Notable options |
+|---------|-----------------|
+| **Left / right stick** | Rectangular follow area: tap anywhere in the configured rectangle to snap the stick center to the finger; adjustable area size, opacity and overlap trigger. Stick sensitivity 10–300%. Dead zone and anti-dead zone. Touchpad mode maps finger velocity instead of position (flick to move, stop to recenter). Fast-response prediction uses touch history to reduce latency. Double-tap for L3/R3. |
+| **Linear trigger** | Emulate a pressure-sensitive linear trigger by sliding instead of tapping; choose slide direction (up/down/left/right), travel distance (1–40) and fast-response prediction. Swipe trigger is available as an alternative trigger style. |
+| **Gamepad touchpad** | Extended touch area: touches anywhere inside a configurable rectangle are mapped proportionally to touchpad coordinates while the visible touchpad keeps its size; area size and opacity are adjustable. Double-tap for touchpad click. |
+| **Mouse touchpad** | Seven independently remappable gestures: single tap, two-finger tap, three-finger tap, double-tap then drag, one-finger swipe, two-finger swipe and three-finger swipe. Actions include none, move cursor, left/right/middle click or drag, and scroll as appropriate for each gesture. Mouse sensitivity 0.1–3.0×, swipe threshold 0–20, scroll sensitivity 0.01–1.00, pointer acceleration 0–0.5, and vertical/horizontal scroll inversion. Precision touchpad mode reports raw multi-finger contacts to the host's Windows Precision Touchpad device and disables the local gesture mapping. |
+| **Integrated D-pad** | Center size 0–70% (0 hides the center) and follow area with adjustable size, opacity and overlap trigger. |
+| **Custom keypad** | 4-way or 8-way modes with diagonals; center shape square or circle; center size 0–70%; follow area with adjustable size, opacity and overlap trigger. An independent display text, output chord and combo timing can be set for every region, plus a double-tap center output. |
+| **Custom button** | Custom display text; map any combination of gamepad, mouse and keyboard outputs; chord timing (simultaneous, frame-by-frame, or custom 1–100 ms). Press-to-block: while held, selected outputs are locked and any already-held ones are released first; optionally restore still-held keys on release. Also supports auto-hold, swipe trigger, overlap trigger and gyro activation. |
+| **Macro button** | Bind any macro from the global library; choose click-once or hold-to-play, looping while held, and exclusive playback. Supports press-to-block as well, and reuses the geometry and display options of custom buttons. |
+
+Sensitivity curves do not have an editor in the web client. Curves imported from Android presets are preserved: on-screen and physical-stick curves are still applied, while the gyro stick curve is stored without being applied. See [Differences from the Android Client](#differences-from-the-android-client).
+
+#### Layout-wide settings
+
+The full-screen Global Settings page inside layout editing controls the whole preset; every value is saved with the preset. Three categories are available: Grid, Gyro and Physical Controller.
+
+| Setting | Description |
+|---------|-------------|
+| **Grid** | Toggle grid snapping and adjust density from 30 to 240 columns with a live preview. |
+| **Gyro mapping** | Motion orientation (landscape, portrait, inverted portrait or unspecified); activation mode (always on, or only while a control marked "used to activate gyro" is held); behavior (gamepad gyro, gyro-to-mouse, gyro-to-left/right-stick view, accelerometer steering left/right); coordinate system (yaw, roll, yaw+roll, world) for gyro-to-mouse/stick modes; base direction (vertical/flat) for steering; sensitivity; gyro dead zone and anti-dead zone. The shared sensitivity-curve editor is not included in this version. |
+| **Physical controller remapping** | Grouped buttons and four back paddles can be remapped to gamepad, mouse or keyboard outputs, with combo timing and a gyro-activation flag. Left/right sticks can stay native or map to 4-way buttons, 8-way buttons, the left/right stick axis or mouse, each with dead zone, anti-dead zone, per-direction output chords/timing and mouse sensitivity 10–300% (stick curve editing is not included). The physical touchpad can pass through natively or act as a mouse with single-tap, two-finger tap, double-tap-drag and one/two-finger swipe gestures, sensitivity and scroll inversion. |
+
+Volume-key mapping is not available in the web client.
+
+### Macros: Record, Inspect, Trim, Replay
+
+Macros are a first-class, global resource in GKME-Web. Record real output in the game view, inspect it as a timeline, trim it precisely, and bind it to reusable on-screen buttons.
+
+| Capability | Description |
+|------------|-------------|
+| **Recording** | Open Settings → Macros → Record, return to the game view, and tap the draggable record button (the Settings button changes into it) to start and stop. Name, re-record or discard when finished. Sampling runs every 12 ms for buttons, sticks, triggers, keyboard and touchpad, and mouse motion/wheel reports are merged at 8 ms. |
+| **What is recorded** | The final mapped output: gamepad buttons, stick positions, trigger values, keyboard scan codes, mouse buttons/motion/wheel, normal and precision touchpad contacts, and physical-controller output. Gyro input is not recorded. |
+| **Preview** | Analog channels (left/right stick axes, LT/RT) are drawn as curves; each digital channel gets its own row with bright press and dim release lines. Single-finger drag pans the timeline, pinch zooms from 1× to 8×, Ctrl/Cmd + wheel also zooms, double-tap resets, and the content reveals from left to right on entry. Channel and frame/occurrence summaries appear below. |
+| **Trim** | Drag handles on the preview, pan and zoom for alignment, and see live start, end and duration. The minimum length is 80 ms; reset restores the whole macro. Inputs already active before the cut are reconstructed at 0 ms so the trimmed macro starts from the correct state. |
+| **Library and sharing** | The macro library is shared by all layouts. Rename or delete macros, import/export single macros as JSON, and re-import safely (new IDs, automatic `(2)`, `(3)` suffixes for duplicate names). |
+| **Layout export** | Exporting a layout embeds the macros used by its macro buttons. Importing asks whether to import those macros too, remaps IDs to the new macros, and resolves name clashes automatically. |
+
+Macro buttons can play a macro in several ways:
+
+| Mode | Behavior |
+|------|----------|
+| **Click once** | Tap the button once to play the whole macro. |
+| **Hold to play** | Hold to play; releasing immediately stops the macro. |
+| **Hold + loop** | Hold to loop the macro for as long as the button is held; releasing stops it. |
+| **Exclusive mode** | While playing, all other input is blocked (touch, physical controller, mousepad and gyro output), output already held is cleared, and all macro output is released when playback ends. |
+| **Blended (default)** | Macro output is merged with live input: buttons are unioned, sticks add and clamp, triggers take the maximum, keyboard state is kept separately, mouse buttons are unioned and mouse motion accumulates. |
+
+Only one macro plays at a time; starting another stops and releases the previous one.
+
+### Device Emulation & Input
+
+| Feature | Description |
+|---------|-------------|
+| **On-screen gamepad** | Full emulation: A/B/X/Y, sticks, D-pad, analog triggers, shoulder buttons, touchpad click, mic mute and more, with Xbox / PlayStation / Switch glyph styles. |
+| **On-screen keyboard & mouse** | Complete on-screen keyboard mapping including the 75% keyboard preset and Shift-shifted labels; auto-hold modifiers work as sticky keys. Includes a mouse touchpad, mouse buttons and custom keypads with 4-way / 8-way modes. |
+| **Physical controller forwarding** | Reads a standard-mapped controller through the browser Gamepad API and forwards its buttons, sticks and triggers. Each layout can remap buttons, shape sticks, map 4/8-way buttons, route sticks to either axis or the mouse, and turn a physical touchpad into mouse gestures under Global Settings → Physical Controller. |
+| **Motion control** | Reads the phone's gyroscope and accelerometer via DeviceMotion with the same six behaviors as the Android client: gamepad gyro, gyro-to-mouse, left/right stick view and accelerometer steering for the left/right stick. Configure orientation, activation (always on or hold a marked button), base direction, coordinate system, sensitivity and dead zone / anti-dead zone. Motion requires a secure context (HTTPS or localhost); on iOS 13+ a user gesture is also required. |
+| **Battery reporting** | Reads battery level and charging state via the Battery API (when available) and reports them to the host so software such as Steam can display them. |
+
+### Haptics & Settings
+
+| Feature | Description |
+|---------|-------------|
+| **Button vibration** | Press and release feedback can each be set to none or a custom duration (5–60 ms). Actual feel depends on browser and device Vibration API support. |
+| **Game rumble** | Route game rumble to the phone motor ([Vibration API](https://developer.mozilla.org/docs/Web/API/Vibration_API)) or a connected physical controller's motors (Gamepad API `dual-rumble`), with optional left/right swap. |
+| **Connection & session** | Connection status, polling rate from 30 to 1000 Hz, automatic reconnect with exponential backoff (5 s cap), persisted device ID and name, and a fullscreen shortcut. |
+| **Settings button wheel** | Swipe the Settings button outward to open a 4-way or 8-way wheel. Map directions to previous/next layout, layout picker, Settings, Macros, start/stop service (opens the connection page on the web), or edit the current layout; a normal tap still opens Settings. |
+| **Display & language** | Xbox / PlayStation / Nintendo Switch button styles; keep the screen awake via the Screen Wake Lock API; an approximate sleep/screen-off overlay; follow-system or English, Simplified Chinese, Traditional Chinese (Taiwan / Hong Kong), Russian and French; one-tap reset of all settings or the current preset. |
+| **About page** | App information, connection methods, open-source projects, the full GPLv3 text, and author / sponsor links. |
+
+### PWA
+
+| Feature | Description |
+|---------|-------------|
+| **Add to home screen** | Ships a `manifest.webmanifest` with `display: standalone` |
+| **Locked landscape** | The manifest declares `orientation: landscape`; on iOS the page is rotated with CSS and a full-screen hint is shown |
+| **App icons** | 192 / 512 icons plus an Apple Touch Icon |
 
 ---
 
 ## Quick Start
 
-1. Run GKME (the Windows build) on your PC and start the service;
-2. Note the "web gamepad" address shown in the UI (for example `http://192.168.x.x:37285/`);
-3. Put the phone and the PC on the same LAN and open that address in the phone's browser;
-4. Tap "Connect / Enter fullscreen" and start playing. Landscape is recommended for the full layout.
+### 1. Start a GKME host
 
-> The first connection needs a manual tap; the page shows connection status and byte counters.
+The browser controller connects to a GKME host on the same LAN. Either host works:
 
-> Motion (gyroscope / accelerometer) only works in a **secure context**, so the default `http://192.168.x.x:37285/` will not expose sensors. To use motion, tick **"HTTPS (motion)"** on the web gamepad card in the desktop app (built-in self-signed certificate, no domain needed) and use the `https://` address from that card; on the phone, tap "Advanced → Proceed to 192.168.x.x (unsafe)" the first time.
+- **Desktop app (Windows or Linux)**: run GKME and start its service. The main window shows a **Web gamepad** card with a selectable network interface, an address such as `http://192.168.x.x:37285/` and a QR code.
+- **Android controlled device**: in GKME choose WiFi → **As controlled device** → **Start service**, open the controlled-device page, and find the **Web gamepad** card with its address and QR code.
+
+### 2. Open in the browser
+
+1. Put the browser device and the host on the same LAN;
+2. Open the address shown on the Web gamepad card in a modern browser, or scan its QR code;
+3. Tap **Connect / Enter fullscreen** and start playing. Landscape is recommended for the full layout.
+
+The first connection needs a manual tap; the page shows connection status and byte counters.
+
+### 3. Enable HTTPS for motion
+
+Motion (gyroscope / accelerometer) only works in a **secure context**, so the default `http://192.168.x.x:37285/` does not expose sensors. On the host's Web gamepad card, enable **HTTPS** (the desktop app labels it "Enable HTTPS"; the Android card has an HTTPS switch). The host serves the same page and `/ws` over TLS with a built-in self-signed certificate, no domain required:
+
+- Open the `https://` address from the card;
+- On the first visit tap **Advanced → Proceed to 192.168.x.x (unsafe)** (iOS: "Show Details → visit this website" / Chinese UI: "高级 → 继续访问 192.168.x.x（不安全）");
+- HTTP remains available when the switch is off, but the browser will not expose motion sensors.
+
+---
+
+## How It Works
+
+From the host's point of view the browser is just another GKME "controller device":
+
+1. The host (the desktop app or the Android controlled device) serves this project's static files and provides a same-origin WebSocket bridge on port `37285`;
+2. The browser loads the page and opens a WebSocket to same-origin `/ws?id=…&name=…`;
+3. It sends `Hello` during the handshake and then streams `GamepadInput` upstream;
+4. Each binary frame is `[1-byte type][protobuf payload]`, using the same type constants as the Android UDP transport;
+5. The host sends downlink messages such as `Vibration`, `LedState`, `TestTone`, `TriggerEffects`, `HdRumble` and `AudioFrame` back to the browser; haptics supported by the browser and Gamepad API are applied.
+
+The protobuf definitions come from the desktop repository's `proto/gamepad_state.proto` and are manually encoded/decoded in the browser by `js/proto.js`. Only the framing differs from the Android client's UDP / USB / Bluetooth transports.
 
 ---
 
 ## Deployment & Integration
 
-This project is a **pure static, zero-build, zero-dependency** front end: just host `index.html`, `css/`, `js/`, `assets/` and `manifest.webmanifest`. It does rely on the same-origin WebSocket bridge provided by the desktop app, so the normal way to use it is together with [GKME-Windows](../GKME-Windows).
+This project is a **pure static, zero-build, zero-dependency** front end: just host `index.html`, `css/`, `js/`, `assets/` and `manifest.webmanifest`. It relies on the same-origin WebSocket bridge provided by the host, so the normal way to use it is together with [GKME-Windows](../GKME-Windows) or the Android app's Controlled Device mode.
 
 - **Submodule integration**: both [GKME](../GKME) (Android) and [GKME-Windows](../GKME-Windows) pull this project in as a Git submodule, checked out at `android/src/main/assets/web` and `GKME-Web/` respectively. Clone those repositories with `--recursive`, or run `git submodule update --init`;
 - **Desktop bundling**: `GKME.csproj` packs the submodule contents into the published `web\` directory, served by the embedded `WebServer`;
-- **Development**: `WebServer` also walks up from the development output directory to find the `GKME-Web` submodule at the repository root;
-- **Local preview**: any static server can display the UI, but connecting requires the desktop service.
+- **Android bundling**: the Android app packages this project from `android/src/main/assets/web` and serves it from its built-in Web gamepad server when running in Controlled Device mode;
+- **Development**: `WebServer` also walks up from the desktop development output directory to find the `GKME-Web` submodule at the repository root;
+- **Local preview**: any static server can display the UI, but connecting requires a GKME host service.
 
 ---
 
@@ -179,10 +233,12 @@ This project is a **pure static, zero-build, zero-dependency** front end: just h
 | Item | Requirement |
 |------|-------------|
 | Browser | A modern mobile browser with WebSocket and ES Modules support (Chrome / Edge / Safari, etc.) |
-| Gamepad host | A local PC running the GKME desktop app |
+| Host | GKME desktop app (Windows / Linux) or Android GKME in Controlled Device mode, on the same LAN |
 | Screen orientation | Landscape recommended; fullscreen on iOS requires "Add to Home Screen" |
 | Vibration | Phone motor requires Vibration API support (mostly mobile); controller motors require the Gamepad API to expose `vibrationActuator` |
-| Motion | Requires DeviceMotion API support and a secure context (HTTPS or localhost); on iOS 13+ a user gesture is also required. Tick "HTTPS (motion)" on the desktop web gamepad card (self-signed; tap "Advanced → Proceed to 192.168.x.x (unsafe)" the first time) |
+| Physical controller | Gamepad API with standard mapping; available buttons, sticks and vibration depend on the browser and operating system |
+| Motion | Requires DeviceMotion API support and a secure context (HTTPS or localhost); on iOS 13+ a user gesture is also required. Enable HTTPS on the Web gamepad card (self-signed; accept the warning on first visit) |
+| Battery reporting | Battery API support (optional; battery/charging state is omitted when unavailable) |
 | Keep awake | Requires Screen Wake Lock API support |
 | Multi-touch (iOS) | iOS accessibility "Zoom" must be disabled (see below) |
 
@@ -191,6 +247,21 @@ This project is a **pure static, zero-build, zero-dependency** front end: just h
 > That feature recognizes multi-finger gestures at the system level, bypassing the page's touch pipeline, so `touch-action` and `preventDefault()` cannot intercept it. When it is enabled, any change in the number of touch points (for example holding one finger and then pressing two more) makes iOS dispatch `pointercancel` to the **already pressed** fingers — the original touch points disappear and buttons are released or the mouse pad loses a contact; the newly pressed fingers are unaffected.
 >
 > Disable it in "Settings → Accessibility → Zoom" (or turn off the gesture sub-items) before using the web gamepad.
+
+---
+
+## Differences from the Android Client
+
+| Area | Web client behavior |
+|------|---------------------|
+| **Role** | The browser is a controller only. Virtual gamepad creation, Controlled Device hosting, local mode, DSU, Bluetooth HID and the host apps' audio / haptics paths are provided by the Android or desktop apps, not by this front end. |
+| **Appearance** | No background / color / image appearance editor; the visual theme is fixed and only the Xbox / PlayStation / Switch button style is selectable. |
+| **Sensitivity curves** | No curve editor in the UI. Curves imported from Android presets are preserved: on-screen and physical-stick curves are still applied, while the gyro stick curve is stored but not applied. |
+| **Volume keys** | Volume-key mapping is not available in the web client. |
+| **Haptics & audio** | Only browser Vibration API and Gamepad `dual-rumble` are available; RichTap / PWLE HD vibration, Switch HD rumble, voice-coil audio, adaptive triggers and microphone forwarding are not part of the web client. |
+| **Motion** | Requires HTTPS or localhost (and a user gesture on iOS 13+); physical controllers expose motion only if the browser's Gamepad API does. |
+| **Physical controllers** | Forwarding uses the browser Gamepad API only; USB driver stacks, motion/touchpad capabilities and vibration depend on what the browser exposes. |
+| **Macros** | The macro system matches the Android client's record / preview / trim / replay workflow, but gyro input is not recorded and only one macro plays at a time. |
 
 ---
 
@@ -204,7 +275,7 @@ GKME-Web/
 │   └── style.css           # All styles
 ├── js/
 │   ├── app.js              # App controller: wires connections, layouts, input, haptics and settings
-│   ├── protocol.js         # WebSocket transport and device identity
+│   ├── protocol.js         # WebSocket transport, device identity and battery reporting
 │   ├── proto.js            # Hand-written protobuf codec
 │   ├── controls.js         # Control catalog, HID codes and label mappings
 │   ├── layout.js           # Layout engine and rendering (core)
@@ -221,12 +292,13 @@ GKME-Web/
 │   ├── state.js            # Settings and preset persistence
 │   ├── settings-pages.js   # Settings page builders
 │   ├── haptics.js          # Vibration / Gamepad haptics
+│   ├── i18n.js             # UI translations (system, zh, zh-TW, zh-HK, en, ru, fr)
 │   ├── dialog.js           # Dialogs
 │   ├── license.js          # Embedded full GPLv3 text (used by the About page)
 │   ├── dom.js              # DOM helpers
 │   ├── icons.js            # Icons
 │   └── orientation.js      # Screen orientation and fullscreen
-└── assets/                 # Icons and images
+└── assets/                 # Icons, images and screenshots
 ```
 
 ---
