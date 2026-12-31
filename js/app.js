@@ -352,6 +352,7 @@ class App {
       onKey: (code, down) => this._onKey(code, down),
       onEditChanged: () => this.editor && this.editor.onEditChanged(),
       onEditEnd: () => this.editor && this.editor.onEditEnd(),
+      onGeometryChanged: () => this._positionStatus(),
       onSelect: (id) => this.editor && this.editor.onSelect(id),
       onOverlapSelection: (ids, x, y) => {
         if (this.editor) this.editor.showOverlapPicker(ids, x, y);
@@ -590,9 +591,6 @@ class App {
   _positionStatus() {
     if (!this.layout || !this.topbar) return;
     const tp = this.layout.buttons.find((b) => b.isTouchpad || b.isMousepad);
-    // Mirrors Android: the status label is a child of the touchpad view, so it
-    // is only shown when such a control (or a mousepad) exists in the layout.
-    this.topbar.classList.toggle("no-touchpad", !tp);
     let left;
     let top;
     if (tp) {
@@ -603,6 +601,13 @@ class App {
       left = this.layout.cssW / 2;
       top = this.layout.cssH * 0.28;
     }
+    // Canvas repaints fire this every frame; skip DOM writes when unchanged.
+    const key = `${!tp ? 1 : 0}|${left}px|${top}px`;
+    if (key === this._statusPosKey) return;
+    this._statusPosKey = key;
+    // Mirrors Android: the status label is a child of the touchpad view, so it
+    // is only shown when such a control (or a mousepad) exists in the layout.
+    this.topbar.classList.toggle("no-touchpad", !tp);
     this.topbar.style.left = left + "px";
     this.topbar.style.top = top + "px";
   }

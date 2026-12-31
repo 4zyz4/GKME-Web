@@ -989,6 +989,9 @@ export class GamepadLayout {
     if (!this._dirty) return;
     this._dirty = false;
     this._draw();
+    // Geometry edits (drag, resize, pinch, inspector fields, preset load) all
+    // repaint through here; let the host sync DOM overlays such as #topbar.
+    this.cb.onGeometryChanged && this.cb.onGeometryChanged();
   }
 
   // Mirrors com.zyz4.gkme.view.GamepadLayout (background + trigger areas) and
@@ -1172,6 +1175,18 @@ export class GamepadLayout {
   }
 
   _active(b) {
+    // JoystickView.onDraw: active = isClicking || outputActive. Only the L3/R3
+    // click (touch double-tap or host output) highlights the stick; axis
+    // deflection and controlActive only drive opacity / gyro activation.
+    if (b.isJoystick) {
+      const clickBit = b.axis === "left" ? BIT.L3 : BIT.R3;
+      return !!b._doubleClick || (this.pressedBits & clickBit) !== 0;
+    }
+    // Touchpad pressed colour: local double-tap click or host TOUCHPAD_CLICK.
+    // Ordinary finger contact only changes opacity (touchpadAlpha).
+    if (b.isTouchpad) {
+      return !!b._doubleClick || (this.pressedBits & BIT.TOUCHPAD_CLICK) !== 0;
+    }
     if (this.controlActive.get(b.id)) return true;
     if (b._doubleClick) return true;
     if (b._triggerMirrorActive) return true;
@@ -1187,11 +1202,21 @@ export class GamepadLayout {
         if (token.startsWith("key:") && this.pressedKeys.has(Number(token.slice(4)))) return true;
       }
     }
-    // Joystick highlight follows the L3/R3 press output only. Stick axis values are not a
-    // reliable "held" signal: a connected physical pad has slight axis noise at rest.
-    if (b.isJoystick) {
-      const clickBit = b.axis === "left" ? BIT.L3 : BIT.R3;
-      if ((this.pressedBits & clickBit) !== 0) return true;
+    return false;
+  }
+
+  /** True while any active pointer is pressing a joystick control. */
+  _isStickTouching(b) {
+    for (const info of this._pointers.values()) {
+      if (info.kind === "stick" && info.b === b) return true;
+    }
+    return false;
+  }
+
+  /** True while any active pointer is pressing a touchpad / mousepad. */
+  _isPadTouching(b) {
+    for (const info of this._pointers.values()) {
+      if ((info.kind === "touchpad" || info.kind === "mousepad") && info.b === b) return true;
     }
     return false;
   }
@@ -1224,7 +1249,25 @@ export class GamepadLayout {
     if (box.w <= 0 || box.h <= 0) return;
     const ctx = this.ctx;
     const active = this._active(b);
-    const opacity = (active ? b.activeOpacity : b.idleOpacity) / 100;
+    let opacity;
+    if (b.isJoystick) {
+      // JoystickView manages its own opacity: activeOpacity while touched,
+      // then idle/active according to the host L3/R3 output on release.
+      const clickBit = b.axis === "left" ? BIT.L3 : BIT.R3;
+      const activeOpacity = this._isStickTouching(b) || (this.pressedBits & clickBit) !== 0;
+      opacity = (activeOpacity ? b.activeOpacity : b.idleOpacity) / 100;
+    } else if (b.isTouchpad) {
+      // touchpadAlpha(): activeOpacity while any finger touches the pad,
+      // regardless of the pressed colour state.
+      opacity = (this._isPadTouching(b) ? b.activeOpacity : b.idleOpacity) / 100;
+    } else if (b.isMousepad) {
+      // mousepadHighlight(): activeOpacity while touched; precision mode is
+      // transparent (host performs the gestures, no on-phone press highlight).
+      const touchActive = !b.precisionTouchpad && this._isPadTouching(b);
+      opacity = (touchActive ? b.activeOpacity : b.idleOpacity) / 100;
+    } else {
+      opacity = (active ? b.activeOpacity : b.idleOpacity) / 100;
+    }
     if (opacity <= 0) return;
 
     // Android lays the child out in its visual (swapped) box, then rotates the
@@ -1247,7 +1290,7 @@ export class GamepadLayout {
     }
     if (b.rotation) ctx.rotate((b.rotation * Math.PI) / 180);
 
-    if (b.isJoystick) this._drawJoystick(b, r);
+    if (b.isJoystick) this._drawJoystick(b, r, active);
     else if (b.isDpadPad) this._drawDpadPad(b, r, active);
     else if (b.isKeypad) this._drawKeypad(b, r);
     else if (b.isTouchpad || b.isMousepad) this._drawPad(b, r, active);
@@ -1428,10 +1471,9 @@ export class GamepadLayout {
   }
 
   // ── joystick (JoystickView.onDraw) ──
-  _drawJoystick(b, r) {
+  _drawJoystick(b, r, active) {
     const ctx = this.ctx;
     const app = this.appearance;
-    const active = this._active(b);
     const baseR = Math.min(r.w, r.h) / 2;
     const knobR = baseR * 0.32;
 
@@ -1996,17 +2038,6 @@ export class GamepadLayout {
       ctx.lineWidth = this._outlineW(app.tpOutlineWidth);
       this._shape(false, w, h, TOUCHPAD_RADIUS_DP);
       ctx.stroke();
-    }
-
-    if (b._touchPoints) {
-      for (const p of b._touchPoints) {
-        const px = (p.nx - 0.5) * w;
-        const py = (p.ny - 0.5) * h;
-        ctx.beginPath();
-        ctx.arc(px, py, Math.min(w, h) * 0.05, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(204,204,204,0.85)";
-        ctx.fill();
-      }
     }
   }
 
@@ -3120,13 +3151,9 @@ export class GamepadLayout {
       y: clampY(((p.y - r.y) / r.h) * 942),
       active: true,
     }));
-    // Draw markers relative to the control's own box, even when the mapping
-    // region is the larger extended rectangle.
-    const ctrl = this.gridRect(b);
-    b._touchPoints = points.map((p) => ({
-      nx: (p.x - ctrl.x) / ctrl.w,
-      ny: (p.y - ctrl.y) / ctrl.h,
-    }));
+    // Touchpad finger contact drives gyro activation and touch opacity, but
+    // does not paint touch markers (mirrors MainActivity.setupTouchpadView).
+    this.controlActive.set(b.id, points.length > 0);
     this.cb.onTouchpad && this.cb.onTouchpad(touches);
     this.render();
   }
